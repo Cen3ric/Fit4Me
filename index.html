@@ -208,10 +208,9 @@
 <nav class="tabs" id="tabs">
   <button data-day="1"><span class="dot"></span>Tag 1</button>
   <button data-day="2"><span class="dot"></span>Tag 2</button>
-  <button data-day="3" class="rest"><span class="dot"></span>Tag 3</button>
+  <button data-day="6" class="rest"><span class="dot"></span>Home</button>
   <button data-day="4"><span class="dot"></span>Tag 4</button>
   <button data-day="5"><span class="dot"></span>Tag 5</button>
-  <button data-day="6" class="rest"><span class="dot"></span>Home</button>
 </nav>
 
 <div class="toast" id="toast"></div>
@@ -227,8 +226,8 @@ const PLAN = {
     exercises: [
       {name:"Bankdrücken", sets:4, reps:"6-8", rest:120, main:true, pre:"2–3 Aufwärmsätze davor"},
       {name:"Klimmzüge oder Latzug", sets:4, reps:"8-10", rest:120},
-      {name:"Schulterdrücken Kurzhantel", sets:3, reps:"8-10", rest:90},
-      {name:"Rudern sitzend am Kabel", sets:3, reps:"10", rest:90},
+      {name:"Schulterdrücken Maschine", sets:3, reps:"8-10", rest:90, note:"Falls vorhanden: neutraler Griff (Handflächen zueinander) — schonend für Schulter und Ellbogen. Sitz so einstellen, dass die Griffe auf Schulterhöhe starten."},
+      {name:"Rudern Maschine (enger, neutraler Griff)", sets:3, reps:"10", rest:90, note:"Brust gegen das Polster, Schulterblätter zusammenziehen, nicht mit dem Rumpf mitschwingen. Enger Griff — an Tag 4 dann der breite."},
       {name:"Face Pulls", sets:3, reps:"15", rest:60, iso:true},
       {name:"Seitheben", sets:3, reps:"15", rest:60, iso:true},
       {name:"Trizepsdrücken Seil", sets:3, reps:"12", rest:60, iso:true},
@@ -254,19 +253,18 @@ const PLAN = {
     ],
     cardio: "20–30 Min. zügiges Gehen auf dem Laufband (mit Steigung) oder Crosstrainer",
     core: [
-      {name:"Plank oder Bauchsätze nach Wahl", sets:3, rest:60, noWeight:true},
+      {name:"Dead Bug", sets:3, reps:"8 je Seite", rest:60, noWeight:true, note:"Rückenlage, Arme senkrecht nach oben, Hüfte und Knie 90° angewinkelt. Gegenüberliegenden Arm und Bein langsam strecken, unterer Rücken bleibt am Boden (nicht ins Hohlkreuz), beim Strecken ausatmen. Langsam und kontrolliert — Tempo ist wichtiger als Wiederholungen."},
     ]
   },
-  3: { rest:true, activity: "30–45 Minuten zügiger Spaziergang, Mobility-Übungen & Dehnen.<br><br>Ideal für die 15-Minuten-Home-Routine (Tab „Home“) — Beckenboden, Hüfte & Entspannung." },
   4: {
     title: "Oberkörper (Hypertrophie)",
     warmup: "5 Min. Ergometer + dynamisches Schulteraufwärmen",
     exercises: [
       {name:"Schrägbankdrücken Kurzhantel", sets:4, reps:"10-12", rest:90, main:true, pre:"1–2 Aufwärmsätze davor"},
-      {name:"Brustgestütztes Rudern (Maschine/T-Bar)", sets:4, reps:"10-12", rest:90, note:"Rückenschonend"},
+      {name:"Brustgestütztes Rudern (Maschine/T-Bar)", sets:4, reps:"10-12", rest:90, note:"Rückenschonend · breiter Griff"},
       {name:"Butterfly / Kabelflyes", sets:3, reps:"15", rest:60, iso:true},
       {name:"Face Pulls", sets:3, reps:"15", rest:60, iso:true},
-      {name:"Seitheben am Kabel", sets:3, reps:"20", rest:60, iso:true},
+      {name:"Seitheben am Kabel", sets:3, reps:"12-15", rest:60, iso:true},
       {name:"Hammer Curls", sets:3, reps:"12", rest:60, iso:true},
       {name:"Trizeps Überkopf am Kabel", sets:3, reps:"12", rest:60, iso:true},
     ],
@@ -297,7 +295,7 @@ const PLAN = {
     fixed: true,   // keine Zyklus-Regeln (Deload, +1 Wdh. usw.)
     counter: true, // Wochen-Zähler statt Eingabefelder
     target: 4,
-    intro: "<b>Ziel:</b> Beckenboden & Hüfte — für Intimleben, Ausdauer und Kontrolle.<br><b>Empfehlung:</b> 3–4× pro Woche (Tag 3 plus 2–3 weitere Tage), auch der Beckenboden-Teil nur 4–5× pro Woche mit freien Tagen dazwischen (der Muskel braucht Erholung). Bei Schmerzen im Becken- oder Genitalbereich abbrechen und ärztlich abklären lassen.",
+    intro: "<b>Ziel:</b> Beckenboden & Hüfte — für Intimleben, Ausdauer und Kontrolle.<br><b>Pausentag:</b> Das ist dein Ruhetag vom Krafttraining — 30–45 Min. zügiger Spaziergang, Mobility &amp; Dehnen, dazu diese Routine.<br><b>Empfehlung:</b> 3–4× pro Woche (am Pausentag plus 2–3 weitere Tage), auch der Beckenboden-Teil nur 4–5× pro Woche mit freien Tagen dazwischen (der Muskel braucht Erholung). Bei Schmerzen im Becken- oder Genitalbereich abbrechen und ärztlich abklären lassen.",
     exercises: [
       {name:"Glute Bridge", sets:3, reps:"12", rest:30, noWeight:true, noLog:true,
         note:"Rückenlage, Füße aufstellen, Becken anheben. Oben das Gesäß ca. 2 Sek. anspannen, dann langsam absenken. Nicht ins Hohlkreuz drücken. Zu leicht? → 3 Sek. halten oder einbeinig. (ca. 3 Min.)"},
@@ -332,9 +330,14 @@ let state = loadState();
 function loadState(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
-    if(raw) return Object.assign({week:17, day:1, logs:{}, openEx:{}}, JSON.parse(raw));
+    if(raw) return fixDay(Object.assign({week:17, day:1, logs:{}, openEx:{}}, JSON.parse(raw)));
   }catch(e){}
   return { week:17, day:1, logs:{}, openEx:{} };
+}
+// Der frühere Tag 3 (Pausentag) ist jetzt die Home-Routine (Tab 3)
+function fixDay(st){
+  if(!PLAN[st.day]) st.day = (st.day === 3 ? 6 : 1);
+  return st;
 }
 function saveState(){
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
@@ -912,7 +915,7 @@ function importData(file){
       if(!confirm("Aktuellen Stand mit diesem Backup überschreiben? Das kann nicht rückgängig gemacht werden.")){
         return;
       }
-      state = Object.assign({week:17, day:1, logs:{}, openEx:{}}, parsed);
+      state = fixDay(Object.assign({week:17, day:1, logs:{}, openEx:{}}, parsed));
       saveState();
       renderAll();
       showToast("Backup importiert");
