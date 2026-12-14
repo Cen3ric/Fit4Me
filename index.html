@@ -640,7 +640,8 @@ function renderSparkline(list, noWeight, timeLabel){
 function renderHistory(list, noWeight, timeLabel){
   if(!list.length) return "";
   const spark = renderSparkline(list, noWeight, timeLabel);
-  const rows = list.map(h=>{
+  // Diagramm zeigt alle (bis zu 5) Wochen, darunter nur die letzten 2 als Text
+  const rows = list.slice(0, 2).map(h=>{
     const val = noWeight ? `Ø ${h.reps || '?'}${timeLabel ? ' Sek.' : ' Wdh.'}` : `${h.weight}kg × ${h.reps || '?'}`;
     return `<div class="history-row"><span class="mono">Wo ${h.week}</span><span>${val}</span></div>`;
   }).join("");
