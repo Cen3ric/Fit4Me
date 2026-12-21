@@ -170,6 +170,12 @@
   .backupbtn{flex:1; background:var(--surface); border:1px solid var(--border); border-radius:10px;
     padding:8px 6px; font-size:11px; font-weight:600; color:var(--muted);}
   .backupbtn:active{background:var(--surface2); color:var(--text);}
+  .backupinfo{margin-top:6px; font-size:11px; color:var(--muted); text-align:center;}
+  .backupinfo.warn{color:var(--coral); font-weight:600;}
+  .weekcenter .wkdate{font-size:11px; color:var(--muted); margin-top:2px;}
+  .lastlog.up{color:var(--brass); font-weight:600;}
+  .lastlog.hold{color:var(--muted);}
+  .flagtag.ss{background:rgba(69,196,176,.12); color:var(--teal);}
 </style>
 </head>
 <body>
@@ -178,8 +184,9 @@
   <div class="weekrow">
     <button class="weekbtn" id="prevWeek">‹</button>
     <div class="weekcenter">
-      <div class="wk">Woche</div>
+      <div class="wk" id="weekLbl">KW</div>
       <div class="num mono" id="weekNum">17</div>
+      <div class="wkdate mono" id="weekDate"></div>
     </div>
     <button class="weekbtn" id="nextWeek">›</button>
   </div>
@@ -201,6 +208,7 @@
     <button class="backupbtn" id="importBtn">⬆ Backup importieren</button>
     <input type="file" id="importFile" accept="application/json" hidden>
   </div>
+  <div class="backupinfo" id="backupInfo"></div>
 </div>
 
 <div class="daywrap" id="dayWrap"></div>
@@ -222,37 +230,35 @@
 const PLAN = {
   1: {
     title: "Oberkörper (Kraft)",
-    warmup: "5–10 Min. Ergometer oder Laufband + dynamisches Mobilitätstraining (Schultern/Brust)",
+    warmup: "5 Min. Ergometer + dynamisches Mobilitätstraining (Schultern/Brust)",
     exercises: [
       {name:"Bankdrücken", sets:4, reps:"6-8", rest:120, main:true, pre:"2–3 Aufwärmsätze davor"},
-      {name:"Klimmzüge oder Latzug", sets:4, reps:"8-10", rest:120},
+      {name:"Klimmzüge oder Latzug", sets:3, reps:"8-10", rest:90},
       {name:"Schulterdrücken Maschine", sets:3, reps:"8-10", rest:90, note:"Falls vorhanden: neutraler Griff (Handflächen zueinander) — schonend für Schulter und Ellbogen. Sitz so einstellen, dass die Griffe auf Schulterhöhe starten."},
       {name:"Rudern Maschine (enger, neutraler Griff)", sets:3, reps:"10", rest:90, note:"Brust gegen das Polster, Schulterblätter zusammenziehen, nicht mit dem Rumpf mitschwingen. Enger Griff — an Tag 4 dann der breite."},
-      {name:"Face Pulls", sets:3, reps:"15", rest:60, iso:true},
-      {name:"Seitheben", sets:3, reps:"15", rest:60, iso:true},
-      {name:"Trizepsdrücken Seil", sets:3, reps:"12", rest:60, iso:true},
-      {name:"SZ-Curls", sets:3, reps:"12", rest:60, iso:true},
+      {name:"Seitheben", sets:3, reps:"15", rest:60, iso:true, ss:"Face Pulls"},
+      {name:"Face Pulls", sets:3, reps:"15", rest:60, iso:true, ss:"Seitheben"},
+      {name:"Trizepsdrücken Seil", sets:3, reps:"12", rest:60, iso:true, ss:"SZ-Curls"},
+      {name:"SZ-Curls", sets:3, reps:"12", rest:60, iso:true, ss:"Trizepsdrücken Seil"},
     ],
     core: [
-      {name:"Plank", sets:3, timeLabel:"60 Sekunden", rest:60, noWeight:true},
-      {name:"Beinheben", sets:3, reps:"15", rest:60, iso:true, noWeight:true},
+      {name:"Beinheben", sets:3, reps:"15", rest:45, iso:true, noWeight:true, note:"Hängend oder liegend. Langsam absenken, Becken leicht einrollen — trifft den unteren Bauch."},
     ]
   },
   2: {
     title: "Unterkörper (Schwer)",
-    warmup: "5–10 Min. Fahrrad/Ergometer + dynamisches Aufwärmen (Hüfte/Sprunggelenke)",
+    warmup: "5 Min. Fahrrad/Ergometer + dynamisches Aufwärmen (Hüfte/Sprunggelenke)",
     exercises: [
       {name:"Kniebeugen", sets:4, reps:"6-8", rest:120, main:true, pre:"2–3 Aufwärmsätze davor"},
-      {name:"Beinbeuger liegend", sets:4, reps:"10-12", rest:90, note:"Ersatz für RDL – schonend für den Rücken"},
+      {name:"Beinbeuger liegend", sets:3, reps:"10-12", rest:90, note:"Ersatz für RDL – schonend für den Rücken"},
       {name:"Beinpresse", sets:3, reps:"10-12", rest:90},
       {name:"Beinstrecker", sets:3, reps:"15", rest:60, iso:true},
-      {name:"Adduktoren (Beine zusammenführen)", sets:3, reps:"15", rest:60, iso:true},
-      {name:"Abduktoren (Beine wegdrücken)", sets:3, reps:"15", rest:60, iso:true},
-      {name:"Wadenheben", sets:3, reps:"15-20", rest:60, iso:true},
+      {name:"Abduktoren (Beine wegdrücken)", sets:3, reps:"15", rest:45, iso:true, ss:"Wadenheben"},
+      {name:"Wadenheben", sets:3, reps:"15-20", rest:45, iso:true, ss:"Abduktoren (Beine wegdrücken)"},
     ],
-    cardio: "15–20 Min. zügiges Gehen auf dem Laufband (mit Steigung) oder Crosstrainer",
+    cardio: "10 Min. zügiges Gehen auf dem Laufband mit Steigung (8–12 %) — Puls so, dass Du gerade noch reden kannst",
     core: [
-      {name:"Dead Bug", sets:3, reps:"8 je Seite", rest:60, noWeight:true, note:"Rückenlage, Arme senkrecht nach oben, Hüfte und Knie 90° angewinkelt. Gegenüberliegenden Arm und Bein langsam strecken, unterer Rücken bleibt am Boden (nicht ins Hohlkreuz), beim Strecken ausatmen. Langsam und kontrolliert — Tempo ist wichtiger als Wiederholungen."},
+      {name:"Dead Bug", sets:3, reps:"8 je Seite", rest:45, noWeight:true, note:"Rückenlage, Arme senkrecht nach oben, Hüfte und Knie 90° angewinkelt. Gegenüberliegenden Arm und Bein langsam strecken, unterer Rücken bleibt am Boden (nicht ins Hohlkreuz), beim Strecken ausatmen. Langsam und kontrolliert — Tempo ist wichtiger als Wiederholungen."},
     ]
   },
   4: {
@@ -261,32 +267,33 @@ const PLAN = {
     exercises: [
       {name:"Schrägbankdrücken Kurzhantel", sets:4, reps:"10-12", rest:90, main:true, pre:"1–2 Aufwärmsätze davor"},
       {name:"Brustgestütztes Rudern (Maschine/T-Bar)", sets:4, reps:"10-12", rest:90, note:"Rückenschonend · breiter Griff"},
-      {name:"Butterfly / Kabelflyes", sets:3, reps:"15", rest:60, iso:true},
-      {name:"Face Pulls", sets:3, reps:"15", rest:60, iso:true},
-      {name:"Seitheben am Kabel", sets:3, reps:"12-15", rest:60, iso:true},
-      {name:"Hammer Curls", sets:3, reps:"12", rest:60, iso:true},
-      {name:"Trizeps Überkopf am Kabel", sets:3, reps:"12", rest:60, iso:true},
+      {name:"Butterfly / Kabelflyes", sets:3, reps:"15", rest:60, iso:true, ss:"Face Pulls"},
+      {name:"Face Pulls", sets:3, reps:"15", rest:60, iso:true, ss:"Butterfly / Kabelflyes"},
+      {name:"Seitheben am Kabel", sets:3, reps:"12-15", rest:45, iso:true},
+      {name:"Hammer Curls", sets:3, reps:"12", rest:60, iso:true, ss:"Trizeps Überkopf am Kabel"},
+      {name:"Trizeps Überkopf am Kabel", sets:3, reps:"12", rest:60, iso:true, ss:"Hammer Curls"},
     ],
     cardio: "10 Min. Rudermaschine (lockeres Tempo)",
     core: [
-      {name:"Kabel-Crunches oder Beinheben", sets:3, reps:"15", rest:60, iso:true, noWeight:true},
+      {name:"Kabel-Crunches oder Beinheben", sets:3, reps:"15", rest:45, iso:true, noWeight:true},
     ]
   },
   5: {
     title: "Ganzkörper & Core",
-    warmup: "5–10 Min. Ergometer/Crosstrainer",
+    warmup: "5 Min. Ergometer/Crosstrainer",
     exercises: [
       {name:"Goblet Squats", sets:4, reps:"10-12", rest:90, main:true, pre:"1–2 Aufwärmsätze davor"},
       {name:"Hip Thrusts", sets:3, reps:"10-12", rest:90, note:"Oberer Rücken an der Bank, Langhantel oder Kurzhantel auf der Hüfte (mit Polster). Oben das Gesäß 1 Sek. fest anspannen, Kinn leicht zur Brust, nicht ins Hohlkreuz drücken. Langsam absenken."},
-      {name:"Rudern am Kabel", sets:4, reps:"12", rest:60},
+      {name:"Beinbeuger sitzend", sets:3, reps:"10-12", rest:60, iso:true, note:"Neu: zweiter Reiz für die hintere Oberschenkelmuskulatur, ohne den Rücken zu belasten. Oberkörper leicht nach vorn lehnen, langsam zurückführen."},
+      {name:"Rudern am Kabel", sets:3, reps:"12", rest:60},
       {name:"Schulterdrücken Kurzhantel", sets:3, reps:"10", rest:90},
       {name:"Liegestütze", sets:3, reps:"Max", rest:60, noWeight:true},
     ],
     core: [
-      {name:"Beinheben", sets:3, reps:"15", rest:60, iso:true, noWeight:true},
-      {name:"Plank", sets:3, timeLabel:"60 Sekunden", rest:60, noWeight:true},
+      {name:"Beinheben", sets:3, reps:"15", rest:45, iso:true, noWeight:true, ss:"Plank"},
+      {name:"Plank", sets:3, timeLabel:"45 Sekunden", rest:45, noWeight:true, ss:"Beinheben"},
     ],
-    cardio: "15–20 Min. lockeres Cardio (Ergometer/Crosstrainer)"
+    cardio: "10 Min. Intervalle am Ergometer: 30 Sek. zügig / 60 Sek. locker"
   },
   6: {
     label: "Home",
@@ -310,13 +317,15 @@ const PLAN = {
   }
 };
 
+// Jede Woche (außer Deload) gilt: doppelte Progression — erst Wdh. steigern,
+// sind alle Sätze am oberen Ende des Bereichs, nächstes Mal Gewicht hoch.
 const CYCLE_RULES = [
-  {rule:"Gewichte finden & Technik festigen", sub:"Baseline-Woche des Zyklus"},
-  {rule:"+1 Wiederholung pro Satz", sub:"vs. Baseline-Woche"},
-  {rule:"Gewicht steigern, wenn oberer Wiederholungsbereich überall erreicht wurde", sub:"sonst Reps weiter erhöhen"},
-  {rule:"+1 Satz bei der ersten Hauptübung jedes Tages", sub:"Bankdrücken / Kniebeugen / Schrägbankdrücken / Goblet Squats"},
-  {rule:"Letzter Satz der Isolationsübungen als Dropsatz", sub:"Gewicht direkt reduzieren, weiter bis Muskelversagen"},
-  {rule:"Letzter Satz der ersten Hauptübung bis RIR 0–1", sub:"1 Wiederholung im Tank oder weniger"},
+  {rule:"Gewichte finden & Technik festigen", sub:"2–3 Wdh. Reserve"},
+  {rule:"Wdh. steigern, oben angekommen → Gewicht hoch", sub:"2 Wdh. Reserve"},
+  {rule:"Wdh. steigern, oben angekommen → Gewicht hoch", sub:"1–2 Wdh. Reserve"},
+  {rule:"+1 Satz bei der ersten Hauptübung", sub:"1–2 Wdh. Reserve · weiter steigern"},
+  {rule:"+1 Satz Hauptübung · Dropsatz bei Isolation", sub:"1 Wdh. Reserve"},
+  {rule:"Letzter Satz Hauptübung bis RIR 0–1 · Dropsatz bei Isolation", sub:"Härteste Woche des Zyklus"},
   {rule:"Deload: ca. 15% weniger Gewicht, 30% weniger Volumen", sub:"aktive Erholungswoche"},
 ];
 
@@ -324,7 +333,30 @@ const CYCLE_RULES = [
    STATE
 --------------------------------------------------------------- */
 const STORAGE_KEY = "okuk-tracker-v1";
+
+/* Wochen: intern ein fortlaufender Zähler (17 = KW 17/2026, 53 = KW 53/2026, 54 = KW 1/2027 …).
+   So bleiben alle bisherigen Daten gültig und es gibt keine Überschneidung beim Jahreswechsel. */
+const BASE_WEEK = 17;
+const BASE_MONDAY = new Date(2026, 3, 20, 12, 0, 0); // Montag der KW 17/2026
+const DAY_MS = 864e5;
+function weekMonday(w){ const d = new Date(BASE_MONDAY); d.setDate(d.getDate() + (w - BASE_WEEK) * 7); return d; }
+function isoWeekOf(date){
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const wd = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - wd);
+  const year = d.getUTCFullYear();
+  const week = Math.ceil(((d - Date.UTC(year, 0, 1)) / DAY_MS + 1) / 7);
+  return {week, year};
+}
+function todayWeek(){
+  const now = new Date(); now.setHours(12, 0, 0, 0);
+  return Math.max(BASE_WEEK, BASE_WEEK + Math.floor(Math.round((now - BASE_MONDAY) / DAY_MS) / 7));
+}
+function fmtDate(d){ return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.`; }
+function weekLabel(w){ const i = isoWeekOf(weekMonday(w)); return `KW ${i.week}/${String(i.year).slice(2)}`; }
+
 let state = loadState();
+state.week = todayWeek(); // beim Öffnen immer auf die aktuelle Woche springen
 
 function loadState(){
   try{
@@ -353,9 +385,9 @@ function weekMods(week){
   const off = cycleOffset(week); // 0..6
   return {
     offset: off,
-    repBonus: off === 1 ? 1 : 0,
-    setBonusMain: off === 3 ? 1 : 0,
-    dropsetIso: off === 4,
+    repBonus: 0, // ersetzt durch doppelte Progression (siehe Steigerungs-Hinweis)
+    setBonusMain: (off === 3 || off === 4) ? 1 : 0,
+    dropsetIso: (off === 4 || off === 5),
     rirMain: off === 5,
     deload: off === 6,
   };
@@ -376,7 +408,13 @@ function scaledSets(baseSets, mods, isMain){
    RENDER: TOPBAR / DIAL
 --------------------------------------------------------------- */
 function renderTopbar(){
-  document.getElementById("weekNum").textContent = state.week;
+  const mon = weekMonday(state.week);
+  const sun = new Date(mon); sun.setDate(sun.getDate() + 6);
+  const iso = isoWeekOf(mon);
+  document.getElementById("weekNum").textContent = iso.week;
+  document.getElementById("weekLbl").textContent = `KW · ${iso.year}` + (state.week === todayWeek() ? " · aktuell" : "");
+  document.getElementById("weekDate").textContent = `${fmtDate(mon)} – ${fmtDate(sun)}`;
+  renderBackupInfo();
   const mods = weekMods(state.week);
   const info = CYCLE_RULES[mods.offset];
   document.getElementById("ruleTxt").textContent = info.rule;
@@ -425,12 +463,25 @@ function getPrevLog(day, exName, beforeWeek){
   for(const w of weeks){
     const entry = hist[w];
     if(entry && entry.sets){
-      const done = entry.sets.filter(s=> s && parseFloat(s.weight) > 0);
-      if(done.length) return {week:w, weight:parseFloat(done[done.length-1].weight)};
+      const top = heaviestSet(entry.sets);
+      if(top) return {week:w, weight:parseFloat(top.weight)};
     }
   }
   return null;
 }
+// Schwerster Satz (bei Gleichstand: mehr Wdh.) — Dropsätze verfälschen so den Verlauf nicht mehr
+function heaviestSet(sets){
+  let best = null;
+  (sets || []).forEach(s=>{
+    if(!s) return;
+    const w = parseFloat(s.weight);
+    if(isNaN(w) || w <= 0) return;
+    const r = parseFloat(s.reps) || 0;
+    if(!best || w > best.w || (w === best.w && r > best.r)) best = {w, r, set:s};
+  });
+  return best ? best.set : null;
+}
+function e1rm(w, r){ return (w > 0 && r > 0) ? w * (1 + r / 30) : 0; } // Epley-Schätzung
 function deloadWeight(w){ return Math.max(2.5, Math.round(w * 0.85 / 2.5) * 2.5); } // −15 %, auf 2,5 kg gerundet
 function fmtKg(n){ return String(Math.round(n * 100) / 100); }
 function getCurrentLog(day, week, exName){
@@ -485,7 +536,7 @@ function renderExercise(ex, opts){
     if(flagRir) rowClasses.push("rir");
     const isPR = noWeight
       ? (best.reps > 0 && parseFloat(s.reps) > best.reps)
-      : (best.weight > 0 && parseFloat(s.weight) > best.weight);
+      : isWeightPR(best, s.weight, s.reps);
     setsHtml += `
       <div class="${rowClasses.join(' ')}" data-set="${i}">
         <div class="snum mono">${i+1}${flagDrop?'<span class="flagtag drop">DROP</span>':''}${flagRir?'<span class="flagtag rir">RIR 0-1</span>':''}<span class="flagtag pr" style="display:${isPR ? 'inline-block' : 'none'}">PR 🏆</span></div>
@@ -498,20 +549,22 @@ function renderExercise(ex, opts){
   const metaBits = [];
   if(ex.pre) metaBits.push(ex.pre);
   metaBits.push(`${sets} × ${ex.timeLabel ? ex.timeLabel : reps}`);
-  if(!noLog) metaBits.push(`Pause ${restLabel}`);
+  if(ex.ss) metaBits.push(`<span class="flagtag ss">SUPERSATZ mit ${ex.ss}</span>`);
+  if(!noLog) metaBits.push(ex.ss ? `Pause ${restLabel} nach beiden` : `Pause ${restLabel}`);
 
   const historyList = noLog ? [] : getHistoryList(opts.day, ex.name, noWeight);
   const historyHtml = renderHistory(historyList, noWeight, ex.timeLabel);
 
   return `
-    <div class="ex" id="${id}" data-day="${opts.day}" data-exname="${escapeAttr(ex.name)}" data-noweight="${noWeight ? '1':'0'}">
+    <div class="ex" id="${id}" data-day="${opts.day}" data-exname="${escapeAttr(ex.name)}" data-noweight="${noWeight ? '1':'0'}" data-sets="${sets}" data-ss="${ex.ss ? '1':'0'}">
       <div class="ex-head" data-toggle>
         <div class="left">
           <div class="ex-num">${opts.num}</div>
           <div>
             <div class="name">${ex.name}${dropIso ? '<span class="flagtag drop headflag">DROP im letzten Satz</span>' : ''}${rirThis ? '<span class="flagtag rir headflag">RIR 0-1 im letzten Satz</span>' : ''}</div>
             <div class="meta">${metaBits.join(" · ")}</div>
-            ${latest ? `<div class="lastlog">Letztes Mal (Wo ${latest.week}): ${formatLastSets(latest.sets, noWeight, ex.timeLabel)}</div>` : ""}
+            ${latest ? `<div class="lastlog">Letztes Mal (${weekLabel(latest.week)}): ${formatLastSets(latest.sets, noWeight, ex.timeLabel)}</div>` : ""}
+            ${progressionHint(ex, opts.day, mods)}
             ${deloadInfo ? `<div class="lastlog deloadhint">Deload: ${fmtKg(deloadWeight(deloadInfo.weight))}kg (−15 % von ${fmtKg(deloadInfo.weight)}kg)</div>` : ""}
           </div>
         </div>
@@ -519,6 +572,7 @@ function renderExercise(ex, opts){
       </div>
       <div class="ex-body">
         <div class="ex-body-inner"><div class="ex-pad">
+          ${ex.ss ? `<div class="note">Supersatz: abwechselnd ein Satz hiervon, ein Satz ${ex.ss} — Pause erst nach beiden. Spart ca. 5 Min.</div>` : ""}
           ${ex.note ? `<div class="note">${ex.note}</div>` : ""}
           ${setsHtml}
           ${holdSecs ? `
@@ -537,6 +591,29 @@ function renderExercise(ex, opts){
       </div>
     </div>`;
 }
+// Steigerungs-Hinweis (doppelte Progression) auf Basis der letzten normalen Trainingswoche
+function progressionHint(ex, day, mods){
+  if(ex.noWeight || ex.noLog || !ex.reps || mods.deload) return "";
+  const nums = (ex.reps.match(/\d+/g) || []).map(Number);
+  if(!nums.length) return "";
+  const upper = nums[nums.length-1];
+  const hist = state.logs[logKey(day, ex.name)];
+  if(!hist) return "";
+  const weeks = Object.keys(hist).map(Number).filter(w => w < state.week && cycleOffset(w) !== 6).sort((a,b)=>b-a);
+  for(const w of weeks){
+    const sets = (hist[w].sets || []).filter(s => s && parseFloat(s.weight) > 0 && parseFloat(s.reps) > 0);
+    if(!sets.length) continue;
+    const maxW = Math.max(...sets.map(s => parseFloat(s.weight)));
+    const work = sets.filter(s => parseFloat(s.weight) === maxW);
+    const allTop = work.length >= Math.max(1, ex.sets - 1) && work.every(s => parseFloat(s.reps) >= upper);
+    if(allTop){
+      const step = ex.iso ? "+1–2,5 kg" : "+2,5 kg";
+      return `<div class="lastlog up">↑ Steigern: ${fmtKg(maxW + 2.5)} kg (${step}), weil ${upper} Wdh. überall geschafft</div>`;
+    }
+    return `<div class="lastlog hold">→ Bei ${fmtKg(maxW)} kg bleiben, Ziel: ${upper} Wdh. in allen Sätzen</div>`;
+  }
+  return "";
+}
 function avgReps(done){
   const nums = done.map(s=>parseFloat(s.reps)).filter(n=>!isNaN(n));
   if(!nums.length) return null;
@@ -550,7 +627,7 @@ function formatLastSets(sets, noWeight, timeLabel){
     if(avg === null) return "–";
     return `Ø ${avg}${timeLabel ? ' Sek.' : ' Wdh.'}`;
   }
-  const top = done[done.length-1];
+  const top = heaviestSet(done) || done[done.length-1];
   return `${top.weight}kg × ${top.reps || '?'}`;
 }
 function escapeAttr(s){ return s.replace(/"/g,'&quot;'); }
@@ -561,7 +638,7 @@ function escapeAttr(s){ return s.replace(/"/g,'&quot;'); }
 function getBestBefore(day, exName, noWeight){
   const key = logKey(day, exName);
   const hist = state.logs[key];
-  let bestWeight = 0, bestReps = 0;
+  let bestWeight = 0, bestReps = 0, bestE1rm = 0;
   if(hist){
     Object.keys(hist).forEach(wkStr=>{
       const wk = parseInt(wkStr,10);
@@ -574,10 +651,19 @@ function getBestBefore(day, exName, noWeight){
         if(!isNaN(w) && w > bestWeight) bestWeight = w;
         const r = parseFloat(s.reps);
         if(!isNaN(r) && r > bestReps) bestReps = r;
+        const e = e1rm(w, r);
+        if(e > bestE1rm) bestE1rm = e;
       });
     });
   }
-  return {weight:bestWeight, reps:bestReps};
+  return {weight:bestWeight, reps:bestReps, e1rm:bestE1rm};
+}
+// PR = schwerer als je zuvor ODER mehr Wdh. bei gleichem/höherem Gewicht (geschätztes Maximum steigt)
+function isWeightPR(best, w, r){
+  w = parseFloat(w); r = parseFloat(r);
+  if(isNaN(w) || w <= 0 || best.weight <= 0) return false;
+  if(w > best.weight) return true;
+  return !isNaN(r) && best.e1rm > 0 && e1rm(w, r) > best.e1rm + 0.01;
 }
 function getHistoryList(day, exName, noWeight, limit){
   limit = limit || 5;
@@ -596,7 +682,7 @@ function getHistoryList(day, exName, noWeight, limit){
       if(avg === null) continue;
       result.push({week:w, reps:avg});
     } else {
-      const top = done[done.length-1];
+      const top = heaviestSet(done) || done[done.length-1];
       result.push({week:w, weight:top.weight, reps:top.reps});
     }
     if(result.length >= limit) break;
@@ -625,7 +711,7 @@ function renderSparkline(list, noWeight, timeLabel){
   const unit = timeLabel ? ' Sek.' : (noWeight ? ' Wdh.' : ' kg');
   const dots = coords.map((c,i) => {
     const isEnd = i===0 || i===coords.length-1;
-    return `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isEnd?2.6:1.8}" fill="var(--teal)"><title>Wo ${c.week}: ${c.v}${unit}</title></circle>`;
+    return `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isEnd?2.6:1.8}" fill="var(--teal)"><title>${weekLabel(c.week)}: ${c.v}${unit}</title></circle>`;
   }).join('');
   const first = coords[0], last = coords[coords.length-1];
   const trendColor = last.v >= first.v ? 'var(--teal)' : 'var(--coral)';
@@ -634,7 +720,7 @@ function renderSparkline(list, noWeight, timeLabel){
       <path d="${pathD}" fill="none" stroke="${trendColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
       ${dots}
     </svg>
-    <div class="sparkcaption mono">Wo ${first.week}: ${first.v}${unit} → Wo ${last.week}: ${last.v}${unit}</div>
+    <div class="sparkcaption mono">${weekLabel(first.week)}: ${first.v}${unit} → ${weekLabel(last.week)}: ${last.v}${unit}</div>
   </div>`;
 }
 function renderHistory(list, noWeight, timeLabel){
@@ -643,7 +729,7 @@ function renderHistory(list, noWeight, timeLabel){
   // Diagramm zeigt alle (bis zu 5) Wochen, darunter nur die letzten 2 als Text
   const rows = list.slice(0, 2).map(h=>{
     const val = noWeight ? `Ø ${h.reps || '?'}${timeLabel ? ' Sek.' : ' Wdh.'}` : `${h.weight}kg × ${h.reps || '?'}`;
-    return `<div class="history-row"><span class="mono">Wo ${h.week}</span><span>${val}</span></div>`;
+    return `<div class="history-row"><span class="mono">${weekLabel(h.week)}</span><span>${val}</span></div>`;
   }).join("");
   return `<div class="history"><div class="history-title">Verlauf</div>${spark}${rows}</div>`;
 }
@@ -704,7 +790,7 @@ function renderDay(){
 
   html += day.fixed
     ? `<div class="footnote">Hier zählt Regelmäßigkeit, nicht Härte: lieber kurz und sauber als verkrampft. Tippe oben auf „Einheit erledigt“, wenn du fertig bist — die Zyklus-Regeln der Trainingstage gelten für diese Routine nicht.</div>`
-    : `<div class="footnote">Zyklus wiederholt sich alle 7 Wochen (Woche 24 ≈ Woche 17, usw.). Passe Gewichte manuell an Fortschritt an — die App merkt sich dein letztes Gewicht pro Übung.</div>`;
+    : `<div class="footnote">Zyklus wiederholt sich alle 7 Wochen, auch über den Jahreswechsel. Doppelte Progression: Schaffst Du in allen Sätzen das obere Ende des Wdh.-Bereichs, zeigt die App beim nächsten Mal „Steigern“ an. Ziel: ca. 55–60 Min. inkl. Aufwärmen.</div>`;
 
   wrap.innerHTML = html;
   bindExerciseEvents();
@@ -790,9 +876,9 @@ function bindExerciseEvents(){
       const updatePR = ()=>{
         const badge = row.querySelector(".flagtag.pr");
         if(!badge) return;
-        const val = parseFloat(noWeight ? log.sets[idx].reps : log.sets[idx].weight);
-        const target = noWeight ? best.reps : best.weight;
-        const isPR = target > 0 && !isNaN(val) && val > target;
+        const isPR = noWeight
+          ? (best.reps > 0 && parseFloat(log.sets[idx].reps) > best.reps)
+          : isWeightPR(best, log.sets[idx].weight, log.sets[idx].reps);
         badge.style.display = isPR ? "inline-block" : "none";
       };
 
@@ -806,7 +892,13 @@ function bindExerciseEvents(){
         row.classList.toggle("done", nowDone);
         const checkEl = row.querySelector(".check");
         if(checkEl) checkEl.textContent = nowDone ? "✓" : "";
-        if(nowDone && !wasDone) showToast("Satz gespeichert");
+        if(nowDone && !wasDone){
+          showToast("Satz gespeichert");
+          // Pause automatisch starten (nicht nach dem letzten Satz, nicht bei Supersätzen/Haltezeiten)
+          const total = parseInt(card.dataset.sets, 10);
+          const rb = card.querySelector("[data-rest]");
+          if(rb && rb._start && !card.querySelector("[data-hold]") && card.dataset.ss !== "1" && idx < total - 1) rb._start();
+        }
       };
 
       row.querySelectorAll("input").forEach(input=>{
@@ -834,51 +926,84 @@ function bindExerciseEvents(){
   });
 }
 
+/* Timer läuft über die echte Uhrzeit — stimmt also auch, wenn das Handy kurz gesperrt war.
+   Während er läuft, bleibt der Bildschirm an (falls vom Browser unterstützt). */
+let audioCtx = null;
+function unlockAudio(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+  }catch(e){}
+}
+function beep(){
+  try{
+    if(!audioCtx) return;
+    [0, 0.22].forEach(t=>{
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+      const at = audioCtx.currentTime + t;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(0.4, at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
+      o.start(at); o.stop(at + 0.18);
+    });
+  }catch(e){}
+}
+let wakeLock = null, runningTimers = 0;
+async function holdWake(on){
+  runningTimers = Math.max(0, runningTimers + (on ? 1 : -1));
+  try{
+    if(runningTimers > 0 && !wakeLock && navigator.wakeLock) wakeLock = await navigator.wakeLock.request("screen");
+    if(runningTimers === 0 && wakeLock){ await wakeLock.release(); wakeLock = null; }
+  }catch(e){}
+}
+document.addEventListener("pointerdown", unlockAudio, {passive:true});
+document.addEventListener("keydown", unlockAudio);
+
 function bindTimer(btn, seconds, opts){
   opts = opts || {};
   const runPrefix = opts.runPrefix || "⏱ ";
   const doneMsg = opts.doneMsg || "Pause vorbei 💪";
   let interval = null;
-  let remaining = seconds;
+  let endAt = 0;
   const label = btn.textContent;
-  btn.addEventListener("click", ()=>{
-    if(interval){
-      clearInterval(interval);
-      interval = null;
-      remaining = seconds;
-      btn.classList.remove("running");
-      btn.textContent = label;
+  function stop(){
+    clearInterval(interval);
+    interval = null;
+    btn.classList.remove("running");
+    btn.textContent = label;
+    holdWake(false);
+  }
+  function tick(){
+    const remaining = Math.ceil((endAt - Date.now()) / 1000);
+    if(remaining <= 0){
+      stop();
+      showToast(doneMsg);
+      beep();
+      if(navigator.vibrate) navigator.vibrate([120,60,120]);
       return;
     }
-    remaining = seconds;
-    btn.classList.add("running");
-    updateTimerLabel();
-    interval = setInterval(()=>{
-      remaining--;
-      if(remaining <= 0){
-        clearInterval(interval);
-        interval = null;
-        btn.classList.remove("running");
-        btn.textContent = label;
-        showToast(doneMsg);
-        if(navigator.vibrate) navigator.vibrate([120,60,120]);
-        return;
-      }
-      updateTimerLabel();
-    }, 1000);
-  });
-  function updateTimerLabel(){
-    const m = Math.floor(remaining/60);
-    const s = remaining%60;
+    const m = Math.floor(remaining/60), s = remaining%60;
     btn.textContent = `${runPrefix}${m}:${s.toString().padStart(2,'0')}`;
   }
+  function start(){
+    if(interval) return;
+    unlockAudio();
+    endAt = Date.now() + seconds * 1000;
+    btn.classList.add("running");
+    holdWake(true);
+    tick();
+    interval = setInterval(tick, 250);
+  }
+  btn._start = start;
+  btn.addEventListener("click", ()=>{ interval ? stop() : start(); });
 }
 
 document.getElementById("prevWeek").addEventListener("click", ()=>{
-  if(state.week > 17){ state.week--; saveState(); renderAll(); }
+  if(state.week > BASE_WEEK){ state.week--; saveState(); renderAll(); }
 });
 document.getElementById("nextWeek").addEventListener("click", ()=>{
-  if(state.week < 52){ state.week++; saveState(); renderAll(); }
+  if(state.week < todayWeek() + 1){ state.week++; saveState(); renderAll(); }
 });
 document.getElementById("tabs").addEventListener("click", (e)=>{
   const btn = e.target.closest("button");
@@ -902,7 +1027,22 @@ function exportData(){
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+  state.lastBackup = Date.now();
+  saveState();
+  renderBackupInfo();
   showToast("Backup exportiert");
+}
+function renderBackupInfo(){
+  const el = document.getElementById("backupInfo");
+  if(!el) return;
+  if(!state.lastBackup){
+    el.textContent = "Noch kein Backup aus dieser Version — bitte einmal exportieren";
+    el.classList.add("warn");
+    return;
+  }
+  const days = Math.floor((Date.now() - state.lastBackup) / DAY_MS);
+  el.textContent = "Letztes Backup: " + (days === 0 ? "heute" : days === 1 ? "gestern" : `vor ${days} Tagen`);
+  el.classList.toggle("warn", days >= 14);
 }
 function importData(file){
   const reader = new FileReader();
@@ -915,7 +1055,10 @@ function importData(file){
       if(!confirm("Aktuellen Stand mit diesem Backup überschreiben? Das kann nicht rückgängig gemacht werden.")){
         return;
       }
+      const keepBackup = state.lastBackup;
       state = fixDay(Object.assign({week:17, day:1, logs:{}, openEx:{}}, parsed));
+      state.week = todayWeek();
+      if(!state.lastBackup) state.lastBackup = keepBackup;
       saveState();
       renderAll();
       showToast("Backup importiert");
