@@ -356,7 +356,7 @@ function fmtDate(d){ return `${String(d.getDate()).padStart(2,'0')}.${String(d.g
 function weekLabel(w){ const i = isoWeekOf(weekMonday(w)); return `KW ${i.week}/${String(i.year).slice(2)}`; }
 
 let state = loadState();
-state.week = todayWeek(); // beim Öffnen immer auf die aktuelle Woche springen
+if(state.week < todayWeek()) state.week = todayWeek(); // beim Öffnen auf die aktuelle Woche springen (vorgeblätterte Wochen bleiben)
 
 function loadState(){
   try{
@@ -1003,7 +1003,7 @@ document.getElementById("prevWeek").addEventListener("click", ()=>{
   if(state.week > BASE_WEEK){ state.week--; saveState(); renderAll(); }
 });
 document.getElementById("nextWeek").addEventListener("click", ()=>{
-  if(state.week < todayWeek() + 1){ state.week++; saveState(); renderAll(); }
+  if(state.week < todayWeek() + 52){ state.week++; saveState(); renderAll(); }
 });
 document.getElementById("tabs").addEventListener("click", (e)=>{
   const btn = e.target.closest("button");

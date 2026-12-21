@@ -1,5 +1,5 @@
 // Offline-Cache: App-Dateien werden beim ersten Laden gespeichert und danach auch ohne Netz geöffnet.
-const CACHE = 'iron-log-v2';
+const CACHE = 'iron-log-v3';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
